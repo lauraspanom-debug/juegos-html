@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Atrápame</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    background: #003777;
+    color: #bbd2ec;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+    overflow: hidden;
+  }
+
+  h1 {
+    font-size: 2em;
+    margin-top: 20px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  }
+
+  #tablero {
+    width: 500px;
+    height: 400px;
+    margin: 30px auto;
+    background: #bbd2ec;
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+    font-size: 40px;
+  }
+
+  #emoji {
+    position: absolute;
+    cursor: pointer;
+  }
+
+  #score, #timer {
+    font-size: 1.2em;
+    margin-top: 15px;
+  }
+
+  #finalScore {
+    font-size: 2em;
+    margin-top: 30px;
+    display: none;
+  }
+
+  a {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 25px;
+    background: #bbd2ec;
+    color: #003777;
+    text-decoration: none;
+    border-radius: 12px;
+    font-weight: bold;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+    transition: transform 0.2s, background 0.3s;
+  }
+
+  a:hover {
+    transform: scale(1.05);
+    background: #e0e7f5;
+  }
+
+  #confetiCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 9999;
+  }
+</style>
+</head>
+<body>
+<h1>Atrápame</h1>
+<div id="tablero">
+  <div id="emoji">🐇</div>
+</div>
+<div id="score">Puntaje: 0</div>
+<div id="timer">Tiempo: 30s</div>
+<div id="finalScore">¡Tiempo terminado! Puntaje final: 0</div>
+<a href="index.html">⬅ Volver al Menú</a>
+
+<canvas id="confetiCanvas"></canvas>
+
+<script>
+const tablero = document.getElementById('tablero');
+const emoji = document.getElementById('emoji');
+const scoreEl = document.getElementById('score');
+const timerEl = document.getElementById('timer');
+const finalScore = document.getElementById('finalScore');
+const confetiCanvas = document.getElementById('confetiCanvas');
+const confetiCtx = confetiCanvas.getContext('2d');
+
+let score = 0;
+let tiempo = 30;
+let juegoActivo = true;
+
+// Ajustar canvas de confeti
+confetiCanvas.width = window.innerWidth;
+confetiCanvas.height = window.innerHeight;
+
+// Crear partículas de confeti
+const confeti = [];
+function crearConfeti() {
+  for(let i=0; i<150; i++){
+    confeti.push({
+      x: Math.random()*confetiCanvas.width,
+      y: Math.random()*confetiCanvas.height - confetiCanvas.height,
+      r: Math.random()*6 + 4,
+      d: Math.random()*20 + 10,
+      color: `hsl(${Math.random()*360}, 100%, 50%)`,
+      tilt: Math.random()*10-10
+    });
+  }
+}
+
+// Dibujar confeti
+function dibujarConfeti() {
+  confetiCtx.clearRect(0,0,confetiCanvas.width, confetiCanvas.height);
+  confeti.forEach(c => {
+    confetiCtx.fillStyle = c.color;
+    confetiCtx.beginPath();
+    confetiCtx.moveTo(c.x+c.tilt, c.y);
+    confetiCtx.lineTo(c.x+c.tilt+c.r/2, c.y+c.r);
+    confetiCtx.lineTo(c.x+c.tilt-c.r/2, c.y+c.r);
+    confetiCtx.closePath();
+    confetiCtx.fill();
+
+    c.y += 2;
+    c.x += Math.sin(c.y/10);
+    if(c.y > confetiCanvas.height) {
+      c.y = -10;
+      c.x = Math.random()*confetiCanvas.width;
+    }
+  });
+  if(!juegoActivo) requestAnimationFrame(dibujarConfeti);
+}
+
+// Función para mover el emoji
+function moverEmoji() {
+  const maxX = tablero.clientWidth - emoji.offsetWidth;
+  const maxY = tablero.clientHeight - emoji.offsetHeight;
+  const x = Math.floor(Math.random() * maxX);
+  const y = Math.floor(Math.random() * maxY);
+  emoji.style.left = x + 'px';
+  emoji.style.top = y + 'px';
+}
+
+// Click sobre emoji → suma puntos
+emoji.addEventListener('click', () => {
+  if(!juegoActivo) return;
+  score++;
+  scoreEl.textContent = 'Puntaje: ' + score;
+  moverEmoji(); // se mueve tras el click
+});
+
+// Mover automáticamente cada 1.5s
+setInterval(() => {
+  if(juegoActivo) moverEmoji();
+}, 1500);
+
+// Temporizador 30s
+const temporizador = setInterval(() => {
+  if(!juegoActivo) return;
+  tiempo--;
+  timerEl.textContent = 'Tiempo: ' + tiempo + 's';
+  if(tiempo <= 0){
+    juegoActivo = false;
+    clearInterval(temporizador);
+    
+    tablero.style.display = 'none';
+    emoji.style.display = 'none';
+    timerEl.style.display = 'none';
+    scoreEl.style.display = 'none';
+    
+    finalScore.textContent = `¡Tiempo terminado! Puntaje final: ${score}`;
+    finalScore.style.display = 'block';
+
+    crearConfeti();
+    dibujarConfeti();
+  }
+}, 1000);
+
+// Inicializar emoji
+moverEmoji();
+</script>
+</body>
+</html>

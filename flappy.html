@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>¡A volar!</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: linear-gradient(to bottom, #87CEEB, #003777);
+      font-family: Arial, sans-serif;
+      color: white;
+      overflow: hidden;
+    }
+    canvas {
+      background: #87CEEB;
+      display: block;
+    }
+    #gameOver {
+      position: absolute;
+      top: 35%;
+      text-align: center;
+      font-size: 2em;
+      display: none;
+    }
+    #restartBtn, #menuBtn {
+      margin-top: 10px;
+      padding: 10px 20px;
+      font-size: 1em;
+      border: none;
+      border-radius: 8px;
+      background: #bbd2ec;
+      color: #003777;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+      transition: 0.2s;
+    }
+    #restartBtn:hover, #menuBtn:hover {
+      transform: scale(1.05);
+      background: #e0e7f5;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="400" height="500"></canvas>
+
+  <div id="gameOver">
+    <p>¡Game Over! 😭</p>
+    <button id="restartBtn">Volver a jugar</button>
+    <br><br>
+    <a href="index.html"><button id="menuBtn">Volver al menú</button></a>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const gameOverDiv = document.getElementById("gameOver");
+    const restartBtn = document.getElementById("restartBtn");
+
+    let plane, gravity, lift, velocity, pipes, frame, score, gameOver;
+
+    function init() {
+      plane = { x: 50, y: 150, size: 30 };
+      gravity = 0.4; // gravedad más suave
+      lift = -8;     // salto más fuerte
+      velocity = 0;
+      pipes = [];
+      frame = 0;
+      score = 0;
+      gameOver = false;
+      gameOverDiv.style.display = "none";
+      loop();
+    }
+
+    function drawPlane() {
+      ctx.font = plane.size + "px Arial";
+      ctx.fillText("✈️", plane.x, plane.y);
+    }
+
+    function drawPipes() {
+      ctx.fillStyle = "#003777";
+      pipes.forEach(pipe => {
+        ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+        ctx.fillRect(pipe.x, canvas.height - pipe.bottom, pipe.width, pipe.bottom);
+      });
+    }
+
+    function update() {
+      velocity += gravity;
+      plane.y += velocity;
+
+      if (plane.y + plane.size > canvas.height || plane.y < 0) {
+        endGame();
+      }
+
+      if (frame % 100 === 0) { // crear tubos
+        let gap = 160; // apertura más grande
+        let top = Math.random() * (canvas.height / 2);
+        let bottom = canvas.height - top - gap;
+        pipes.push({ x: canvas.width, width: 50, top: top, bottom: bottom });
+      }
+
+      pipes.forEach(pipe => {
+        pipe.x -= 2;
+        if (plane.x < pipe.x + pipe.width &&
+            plane.x + plane.size > pipe.x &&
+            (plane.y < pipe.top || plane.y + plane.size > canvas.height - pipe.bottom)) {
+          endGame();
+        }
+      });
+
+      pipes = pipes.filter(pipe => pipe.x + pipe.width > 0);
+
+      pipes.forEach(pipe => {
+        if (pipe.x === plane.x) score++;
+      });
+    }
+
+    function drawScore() {
+      ctx.fillStyle = "white";
+      ctx.font = "20px Arial";
+      ctx.fillText("Puntos: " + score, 10, 25);
+    }
+
+    function loop() {
+      if (gameOver) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      update();
+      drawPlane();
+      drawPipes();
+      drawScore();
+      frame++;
+      requestAnimationFrame(loop);
+    }
+
+    function flap() {
+      velocity = lift;
+    }
+
+    function endGame() {
+      gameOver = true;
+      gameOverDiv.style.display = "block";
+    }
+
+    document.addEventListener("keydown", flap);
+    document.addEventListener("click", flap);
+    restartBtn.addEventListener("click", init);
+
+    init();
+  </script>
+</body>
+</html>
+
